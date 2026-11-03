@@ -118,12 +118,25 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <!-- R8：时间列是 TIMESTAMP（不带时区），应用写入走 JVM 时区、
+                         DB 默认值 now() 走会话时区，两者必须一致，
+                         否则同一行的 create_time 与 update_time 会相差一个时区。
+                         会话侧由 application.yml 的 hikari.connection-init-sql 固定，JVM 侧在这里固定。 -->
+                    <jvmArguments>-Duser.timezone=Asia/Shanghai</jvmArguments>
                     <excludes>
                         <exclude>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+            <!-- 测试 JVM 同样固定时区，避免 mvn test 与运行时行为不一致 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Duser.timezone=Asia/Shanghai</argLine>
                 </configuration>
             </plugin>
         </plugins>

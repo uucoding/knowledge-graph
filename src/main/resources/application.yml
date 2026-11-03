@@ -12,9 +12,15 @@ spring:
   # ==================== PostgreSQL 数据源（启用 pgvector 扩展） ====================
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://localhost:5432/knowledge
+    url: jdbc:postgresql://localhost:5432/knowledge_graph
     username: root
     password: "123456"
+    # 表内时间列是 TIMESTAMP（不带时区），DEFAULT now() 写入时按会话时区折算，
+    # 因此每条连接都必须固定会话时区，否则同一瞬间会存成不同数字。
+    # 连接串里的 options=-c TimeZone=... 实测无效（驱动建连时按 JVM 时区自行下发 TimeZone 并覆盖它），
+    # 只有 SET TIME ZONE 生效。JVM 侧的时区由 pom.xml 的 jvmArguments/argLine 固定，两者必须一致。
+    hikari:
+      connection-init-sql: SET TIME ZONE 'Asia/Shanghai'
 
   # ==================== Redis 缓存 ====================
   data:
@@ -42,7 +48,7 @@ spring:
     vectorstore:
       pgvector:
         # 默认关闭，打开后启动时建表
-        initialize-schema: true
+        initialize-schema: false
         # 显式指定维度（与 bge-m3 输出一致），避免启动时反查 embedding 模型
         dimensions: 1024
         schema-name: public
@@ -56,10 +62,16 @@ mybatis-plus:
     db-config:
       # 主键策略：雪花算法
       id-type: assign_id
-      # 逻辑删除字段
+      # 逻辑删除：这里配的是【实体属性名】而不是列名——MyBatis-Plus 3.5.17 的 TableFieldInfo 用
+      # this.property.equals(dbConfig.getLogicDeleteField()) 判定，配成列名 is_deleted 永远不会命中
+      # 任何驼峰属性，等于没配。属性名是 deleted（列名 is_deleted 由 @TableField 钉住）。
+      # 下面两个值被原样拼进 SQL 当字面量，不是参数；schema v6 起列类型是 PG BOOLEAN，
+      # 所以必须是 true/false——留 1/0 会让每条查询报 operator does not exist: boolean = integer。
+      # BaseEntity 仍显式标 @TableLogic：属性名匹配与注解两个条件缺任一个，
+      # 删除就退化成物理 DELETE、查询也不加软删过滤（见 docs/schema.sql R3 第 4 条）。
       logic-delete-field: deleted
-      logic-delete-value: 1
-      logic-not-delete-value: 0
+      logic-delete-value: "true"
+      logic-not-delete-value: "false"
       # 表名前缀
       table-prefix: kg_
   configuration:
