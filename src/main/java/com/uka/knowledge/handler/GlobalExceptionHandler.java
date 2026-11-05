@@ -12,25 +12,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 全局异常处理：把数据库层的约束冲突翻译成前端能弹出来的中文提示。
+ * 全局异常处理：把数据库约束冲突翻译成中文提示。
  * <p>
- * 为什么在这个阶段就要有它：本库<b>没有 FOREIGN KEY、没有触发器</b>，
- * 完整性全靠 16 组 {@code ck_*} CHECK、若干 {@code uk_*} 局部唯一索引和 NOT NULL 兜底。
- * 也就是说业务上的“重名”“重复授权”“同文档已有未完成任务”这些情况，
- * 最终都会以 Spring 的 DAO 异常形式冒出来。不接住的话，默认错误页把 SQL 原文吐给前端，
- * 而 {@code knowledge-ui/src/api/request.js} 只在 {@code code != 200} 时才弹 {@code message}，等于用户什么也看不见。
- * </p>
- * <p>
- * HTTP 状态一律保持 200，靠响应体里的 {@code code} 区分成败：这是前端 request.js 的判定方式，
- * 改成 4xx/5xx 会走 axios 的 error 分支，中文 message 反而弹不出来。
- * </p>
- * <p>
- * 返回给用户的 message 只含<b>约束名</b>与中文说明，不含 SQL 原文与参数值
- * （库里可能是别人的文档正文）；完整异常只进日志。
- * </p>
- * <p>
- * 注意：pom 里没有 {@code spring-boot-starter-validation}，所以本期没有
- * {@code MethodArgumentNotValidException}/{@code @Valid} 分支——加校验依赖时再来补。
+ * HTTP 状态一律 200，成败靠响应体的 {@code code} 区分。
+ * 返回的 {@code message} 只含约束名与中文说明，不含 SQL 原文与参数值；完整异常进日志。
+ * 响应码：40901 唯一约束、40001 CHECK、40002 NOT NULL、400 其它完整性、500 未预期异常。
+ * pom 里没有 {@code spring-boot-starter-validation}，因此没有 {@code @Valid} 分支。
  * </p>
  *
  * @author uka
@@ -59,12 +46,7 @@ public class GlobalExceptionHandler {
     private static final Pattern NOT_NULL_COLUMN =
             Pattern.compile("null value in column \"([^\"]+)\"");
 
-    /**
-     * 唯一索引冲突：重复的库名、重复授权、同一文档已有未完成任务（{@code uk_task_running}）等。
-     *
-     * @param e 冲突异常
-     * @return 带约束名的失败响应
-     */
+    /** 唯一约束冲突（如 {@code uk_knowledge_name}、{@code uk_task_running}），返回 40901。 */
     @ExceptionHandler(DuplicateKeyException.class)
     public Result<Void> handleDuplicateKey(DuplicateKeyException e) {
         String detail = deepestMessage(e);
@@ -75,47 +57,33 @@ public class GlobalExceptionHandler {
                 : "数据已存在（违反唯一约束 " + constraint + "）");
     }
 
-    /**
-     * 数据完整性冲突：CHECK 不满足（如 {@code version_no >= 1}、{@code sha256 ~ '^[0-9a-f]{64}$'}）
-     * 或 NOT NULL 违反（最典型的是审计列没填上）。
-     *
-     * @param e 冲突异常
-     * @return 带约束/列名的失败响应
-     */
+    /** 数据完整性冲突：CHECK 违反返回 40001，NOT NULL 违反返回 40002，其余 400。 */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public Result<Void> handleDataIntegrityViolation(DataIntegrityViolationException e) {
         String detail = deepestMessage(e);
         String constraint = match(CHECK_CONSTRAINT, detail);
         String column = match(NOT_NULL_COLUMN, detail);
-        // SQLSTATE 一并打日志：23514=check_violation，23502=not_null_violation，23503=foreign_key（本库无外键，出现即说明有人加了约束）。
+        // SQLSTATE：23514=check_violation，23502=not_null_violation，23503=foreign_key_violation
         log.warn("数据完整性冲突 sqlState={}, constraint={}, column={}, detail={}",
                 sqlState(e), constraint, column, detail, e);
         if (constraint != null) {
             return Result.fail(40001, "取值不合法（违反约束 " + constraint + "）");
         }
         if (column != null) {
-            // create_by/update_by 走到这里，基本就是调用点漏了用户上下文且没落到 SYSTEM 兜底上。
+            // 常见来源是 create_by/update_by 没填上
             return Result.fail(40002, "缺少必填字段 " + column);
         }
         return Result.fail(400, "数据校验未通过");
     }
 
-    /**
-     * 兜底：不把堆栈或 SQL 原文吐给前端，只留一条可报障的中文提示，完整异常进日志。
-     *
-     * @param e 未预期的异常
-     * @return 失败响应
-     */
+    /** 兜底：返回 500 与固定中文提示，完整异常进日志。 */
     @ExceptionHandler(Exception.class)
     public Result<Void> handleException(Exception e) {
         log.error("未处理异常", e);
         return Result.fail("服务器内部错误，请稍后再试");
     }
 
-    /**
-     * 取异常链最里层的原因——Spring 会把 PG 的原始错误包在两三层下面，
-     * 只有最里层才有约束名。
-     */
+    /** 取异常链最里层的 message：约束名只出现在那里。 */
     private String deepestMessage(Throwable e) {
         Throwable cause = e;
         while (cause.getCause() != null && cause.getCause() != cause) {
@@ -124,10 +92,7 @@ public class GlobalExceptionHandler {
         return cause.getMessage() == null ? "" : cause.getMessage();
     }
 
-    /**
-     * 从异常链里捞 JDBC 的 SQLSTATE；只依赖 {@link SQLException} 接口，
-     * 不引用 {@code org.postgresql} 下的类（该依赖是 runtime scope，编译期不可见）。
-     */
+    /** 从异常链里取 JDBC SQLSTATE，只依赖 {@link SQLException}，不引用 runtime scope 的驱动类。 */
     private String sqlState(Throwable e) {
         Throwable cause = e;
         while (cause != null) {

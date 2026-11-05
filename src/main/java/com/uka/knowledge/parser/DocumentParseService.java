@@ -22,16 +22,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 文档解析统一入口：按扩展名交给对应 {@link DocumentParser}，并维护任务表与文档表的状态机。
- * <p>
- * 只做入队与状态流转，不做消费（消费者/调度器留空）。方法上不标 {@code @Transactional}：
- * 解析可达分钟级，且异常回滚会把已落的 FAILED 一起抹掉，所以每个状态写各自提交。
- * </p>
- * <p>
- * 只写解析段状态（{@code kg_document.process_status}），不碰版本表与 {@code index_status}。
- * 撞 {@code uk_task_running}（同文档已有未完成任务）时返回失败结果，并且不改写文档状态——
- * 那个状态属于正在跑的另一个任务。
- * </p>
+ * 文档解析统一入口：按扩展名交给对应 {@link DocumentParser}，并维护 {@code kg_doc_task} 与
+ * {@code kg_document.process_status} 的状态机。
+ * 解析在提交线程内同步执行，每个状态写各自提交（方法上没有 {@code @Transactional}）；
+ * 只写解析段状态，不碰版本表与 {@code index_status}；PARSE 任务的 {@code docVersionId} 恒为 null。
+ * 撞 {@code uk_task_running}（同文档已有未完成任务）时返回失败结果，不改写文档状态与在途任务。
  *
  * @author uka
  * @version 1.0
@@ -48,10 +43,7 @@ public class DocumentParseService {
     /** 原件所在的本地根目录，{@code LOCAL} 后端的 {@code object_key} 相对它。 */
     private final Path uploadRoot;
 
-    /**
-     * {@code uploadPath} 必须手写在构造参数上：Lombok 不会把字段上的 {@code @Value} 拷进
-     * {@code @RequiredArgsConstructor} 生成的参数，换成 Lombok 注解后 {@code uploadRoot} 会是 null。
-     */
+    /** {@code uploadPath} 只能写在构造参数上：{@code @RequiredArgsConstructor} 不搬运字段上的 {@code @Value}。 */
     public DocumentParseService(List<DocumentParser> parsers,
                                 DocTaskService docTaskService,
                                 KnowledgeDocumentService documentService,
@@ -109,8 +101,7 @@ public class DocumentParseService {
             result = ParseResult.fail(docId, ext, "解析异常：" + e.getMessage());
         }
         if (result.isSuccess() && result.textIsEmpty()) {
-            // 文件能打开但一个可提取的文字都没有（整本扫描件）：本轮产不出内容，按失败上报，
-            // 但保留告警信息，让调用方看得见“是纯图片，不是文档本身是空的”。
+            // 整本没有可提取文字时按失败上报，告警原样保留
             log.warn("未提取到任何文字，按解析失败处理 docId={} {}", docId, result.summary());
             result = ParseResult.builder()
                     .success(false)
@@ -162,7 +153,7 @@ public class DocumentParseService {
         docTaskService.updateById(task);
 
         if (succeeded) {
-            // updateById 不写 null 字段，清空上一次的失败原因必须显式 set
+            // updateById 不写 null 字段，清空 error_msg 要显式 set
             documentService.lambdaUpdate()
                     .set(KnowledgeDocument::getProcessStatus, DocumentProcessStatus.PARSE_DONE.name())
                     .set(KnowledgeDocument::getErrorMsg, null)
@@ -193,9 +184,8 @@ public class DocumentParseService {
     }
 
     /**
-     * 从 {@code kg_stored_file} 取原件字节，只认 {@code LOCAL} 后端。
-     * {@code object_key} 是上传时写进库的，不能假定它干净：先 normalize 再确认仍在 uploadRoot 内，堵住 {@code ../} 穿越。
-     * 库里没有对应记录时返回 null。
+     * 从 {@code kg_stored_file} 取原件字节，只认 {@code LOCAL} 后端，没有记录时返回 null。
+     * {@code object_key} 先 normalize，再校验仍落在 uploadRoot 内（拒绝 {@code ../} 穿越）。
      */
     private byte[] readOriginalBytes(Long docId) throws IOException {
         StoredFile storedFile = storedFileService.lambdaQuery()

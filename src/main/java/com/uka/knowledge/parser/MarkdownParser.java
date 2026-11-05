@@ -21,10 +21,9 @@ import java.util.List;
 
 /**
  * Markdown 解析（{@code md}）：整篇作为一个不分页的页返回，标题层级取 CommonMark AST 的 {@link Heading}。
- * 用 AST 而不是行正则，是为了让代码围栏内的 {@code #}、Setext 标题（下一行 {@code ===}）、
- * 闭合式 {@code ## 标题 ##} 这几类由规范实现判定，而不是靠我们补规则。
- * 正文仍是清洗后的原文（不剥 markdown 记号、不压行）——行边界要留给章节路径与后续分层块。
- * 文件开头的 YAML front matter 属于元数据，从正文与标题识别里一起去掉；未闭合的 {@code ---} 按正文处理。
+ * 代码围栏内的 {@code #} 不产标题，Setext（下一行 {@code ===}）与闭合式 {@code ## 标题 ##} 都能识别。
+ * 正文是清洗后的原文，不剥 markdown 记号、不压行。
+ * 开头的 YAML front matter 从正文与标题识别里去掉；未闭合的 {@code ---} 按正文处理。
  *
  * @author uka
  * @version 1.0
@@ -79,8 +78,8 @@ public class MarkdownParser implements DocumentParser {
     }
 
     /**
-     * 拼接标题里的文本字面量。不用 {@code TextContentRenderer}：它会把行内代码渲染成带引号的
-     * {@code "docker compose"}，那种引号是渲染产物，不该进 {@code section_title}。
+     * 拼接标题里的文本字面量。{@code TextContentRenderer} 会把行内代码渲染成带引号的文本，
+     * 引号属于渲染产物，不进 {@code section_title}。
      */
     private String headingText(Heading heading) {
         StringBuilder title = new StringBuilder();
@@ -109,8 +108,7 @@ public class MarkdownParser implements DocumentParser {
     }
 
     /**
-     * 去掉开头的 YAML front matter（{@code ---} 到下一个 {@code ---} 或 {@code ...}）。
-     * 找不到结束分隔符就当正文：未闭合的 {@code ---} 更可能是文档里的分隔线。
+     * 去掉开头的 YAML front matter（{@code ---} 到下一个 {@code ---} 或 {@code ...}）；找不到结束分隔符时原样返回。
      */
     private String stripFrontMatter(String text) {
         if (!text.startsWith("---")) {

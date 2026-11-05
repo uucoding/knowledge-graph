@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * Word 解析（poi-ooxml，仅 {@code docx}）：按文档体顺序遍历段落与表格，整篇作为一个不分页的页返回（{@code pageNum} 为 null）。
  * 标题两级判定：先认样式（{@code Heading 1} 或中文版 {@code 标题 1}，styleId 与显示名都要看），
  * 样式缺失时回退到 {@code SectionDetector} 的字面规则。
- * 限制：不支持老的二进制 {@code .doc}（需 poi-scratchpad，本仓库未引）；表格摊平成文本行，不保留行列结构；图片忽略不告警。
+ * 限制：只支持 {@code docx}，不支持 {@code .doc}；表格摊平成文本行，不保留行列结构；图片忽略不告警。
  *
  * @author uka
  * @version 1.0

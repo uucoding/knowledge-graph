@@ -6,21 +6,10 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * 分页结果视图：只把前端要的四件事吐出去（{@code records/total/pageNum/pageSize}）。
- * <p>
- * 为什么不直接把 MyBatis-Plus 的 {@code Page<T>} 当响应体：{@code Page} 还带着
- * {@code pages/current/size/orders/optimizeCountSql/searchCount} 这些内部字段，
- * 序列化后既噪声大又把分页实现细节暴露给前端，将来换分页实现就是破坏性改动。
- * </p>
- * <p>
- * 字段命名对齐旧前端：它读 {@code data.records} 与 {@code data.total}
- * （见 {@code knowledge-ui/src/views/} 里 OcrView/NodeView/RelationView 的分页表格），
- * 同时它请求分页时发的参数名是 {@code pageNum}/{@code pageSize}，与 {@code com.uka.knowledge.dto.PageQuery} 一致。
- * </p>
- * <p>
- * 注意：{@code total} 是 {@code count(*)} 的结果，软删过滤由 MyBatis-Plus 的 {@code @TableLogic} 自动加，
- * 不需要在这里再减。
- * </p>
+ * 分页结果视图，只输出 {@code records/total/pageNum/pageSize} 四个字段，
+ * 不带 MyBatis-Plus {@code Page} 的内部字段。
+ * 字段名与请求参数同 {@code com.uka.knowledge.dto.PageQuery} 对齐；
+ * {@code total} 是 {@code count(*)} 的结果，软删过滤由 {@code @TableLogic} 负责。
  *
  * @param <T> 行数据类型
  * @author uka
@@ -29,19 +18,13 @@ import java.util.List;
 @Data
 public class PageResult<T> {
 
-    /**
-     * 当前页数据，按查询的排序条件返回；永不为 null（空页给空列表，省得前端判空）。
-     */
+    /** 当前页数据，永不为 null（空页为空列表）。 */
     private List<T> records;
 
-    /**
-     * 满足条件的总行数（用于算页码）。
-     */
+    /** 满足条件的总行数。 */
     private long total;
 
-    /**
-     * 当前页码，1 基，回显给前端以保持与请求参数同名。
-     */
+    /** 当前页码，1 基。 */
     private long pageNum;
 
     /**

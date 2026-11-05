@@ -145,16 +145,15 @@ class DocumentParseServiceTest {
         running.setMaxRetry(3);
         assertThat(docTaskService.save(running)).isTrue();
 
-        // 门面里那条 INSERT 撞唯一索引后，PG 会把整个事务置成 aborted（后续语句一律报
-        // current transaction is aborted）。生产里每条状态写各自提交，不存在这个问题；
-        // 测试事务用 savepoint 把失败那次包住，回滚到标记点后事务恢复可用，才能继续读断言。
+        // 撞唯一索引会让 PG 事务进入 aborted；savepoint 包住这次提交，回滚到标记点后测试事务才能继续读断言
+        // （生产里每条状态写各自提交，不涉及这个问题）
         jdbc.execute("savepoint parse_conflict");
         ParseResult result = service.parse(docId);
         jdbc.execute("rollback to savepoint parse_conflict");
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getFailureReason()).contains("未完成的处理任务");
-        // 在跑的那个任务不许被改写：终态与时间都没动
+        // 在途任务未被改写：状态、终态时间与 error_msg 都没动
         DocTask unchanged = docTaskService.getById(running.getId());
         assertThat(unchanged.getTaskStatus()).isEqualTo("RUNNING");
         assertThat(unchanged.getFinishTime()).isNull();

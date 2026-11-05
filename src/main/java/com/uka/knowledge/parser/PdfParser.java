@@ -25,7 +25,7 @@ import java.util.List;
  * PDF 解析（pdfbox 3.x）：逐页抽文本，页码从 1 起写进结果，供分块与引用溯源。
  * 每页单独 try/catch：坏一页只留一个 {@code PAGE_FAILED} 告警并把该页占位为空，其余页照常返回。
  * 正文为空且页内有图像 XObject 时判为扫描页，留 {@code IMAGE_ONLY_PAGE} 告警提示后续 OCR。
- * 限制：不识别表格线；不解析加密 PDF（依赖里没有 BouncyCastle）。
+ * 限制：不识别表格线；不解析加密 PDF。
  *
  * @author uka
  * @version 1.0
@@ -85,7 +85,7 @@ public class PdfParser implements DocumentParser {
      * 用 {@link PDFTextStripper} 抽指定页的原始文本。
      * {@code setSortByPosition(true)} 按版面坐标排序，否则标题可能落到它管辖的正文之后；
      * 换行/段落分隔符钉成 {@code \n}／{@code \n\n}，避免平台差异影响切行；页标记保持默认空串，页码由逐页循环给出。
-     * protected 是给测试构造“单页失败”的注入口。
+     * {@code protected} 可见性用于测试注入单页异常。
      */
     protected String extractPageText(PDDocument document, int pageNo) throws IOException {
         PDFTextStripper stripper = new PDFTextStripper();

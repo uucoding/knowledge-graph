@@ -3,18 +3,11 @@ package com.uka.knowledge.vo;
 import lombok.Data;
 
 /**
- * 统一响应包装体：{@code {code, message, data}}。
+ * 统一响应包装体 {@code {code, message, data}}。
  * <p>
- * 这个形状不是风格选择，而是前端的硬约定：{@code knowledge-ui/src/api/request.js} 会拦一道响应，
- * <b>只有 code == 200 算成功</b>，其余一律判失败，并且对非 GET 请求直接把 {@code message} 用
- * {@code ElMessage} 弹给用户。所以：
- * <ul>
- *   <li>{@code message} 是给人看的中文句子，不是异常堆栈、不是英文枚举名；</li>
- *   <li>失败时 {@code data} 留 null，不要塞半成品对象——前端在失败分支不会读它；</li>
- *   <li>不要把业务失败（如“知识库重名”）做成 HTTP 4xx + 裸文本，那样 message 弹不出来。</li>
- * </ul>
- * 新控制器一律返回本类型（AGENTS.md 后端约定第 1 条）。已有的 {@code GET /api/health} 是骨架探活接口，
- * 返回裸 Map，属于历史遗留，不代表新接口的写法。
+ * 前端 {@code knowledge-ui/src/api/request.js} 只把 {@code code == 200} 当成功，其余判失败，
+ * 并对非 GET 请求弹出 {@code message}；因此 {@code message} 是中文句子，失败时 {@code data} 为 null。
+ * 新增控制器一律返回本类型（{@code GET /api/health} 返回裸 Map，是骨架期接口）。
  * </p>
  *
  * @param <T> 业务数据类型
@@ -24,29 +17,19 @@ import lombok.Data;
 @Data
 public class Result<T> {
 
-    /**
-     * 成功码。前端以此判断成功，取值不可改。
-     */
+    /** 成功码，前端以此判断成功，取值不可改。 */
     public static final int CODE_SUCCESS = 200;
 
-    /**
-     * 未细分的服务端失败码。需要让前端区分场景时再往上加具体码，不要随手造。
-     */
+    /** 未细分的服务端失败码。 */
     public static final int CODE_ERROR = 500;
 
-    /**
-     * 状态码：200 成功，其余失败。
-     */
+    /** 状态码：200 成功，其余失败。 */
     private int code;
 
-    /**
-     * 面向用户的中文提示；失败时它会被前端弹出。
-     */
+    /** 面向用户的中文提示。 */
     private String message;
 
-    /**
-     * 业务数据，失败时为 null。
-     */
+    /** 业务数据，失败时为 null。 */
     private T data;
 
     private Result(int code, String message, T data) {

@@ -7,8 +7,8 @@ import lombok.Value;
 import java.util.List;
 
 /**
- * 一次文档解析的结果，内存对象、不落库：{@code kg_doc_chunk.embedding} 是 NOT NULL 的 1024 维向量，
- * 纯解析阶段还没向量化，写不进分块表。
+ * 一次文档解析的结果，内存对象、不落库（{@code kg_doc_chunk.embedding} 是 NOT NULL 的 1024 维向量，
+ * 解析阶段没有向量可写）。
  * <p>
  * {@code success=true} 时 {@code pages} 是抽到的页（含空正文的页）、{@code warnings} 标记失败页与纯图片页；
  * {@code success=false} 时只有 {@code failureReason}。能打开但抽不到任何文字（整本扫描件）在策略层仍报成功，

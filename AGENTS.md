@@ -4,7 +4,7 @@
 
 ## 当前状态（务必先读）
 
-本仓库正处于 `refactor/pgvector-boot4` 分支的重构中途：技术栈已切换为 Spring Boot 4.1.1 + Spring AI 2.0.1 + JDK 21，用 PostgreSQL/pgvector + Redis 取代 MySQL + Neo4j + Milvus。对外接口仍只有 `GET /api/health`；`docs/schema.sql` 的 16 张 `kg_*` 表已落成数据访问骨架（`entity`/`mapper`/`service`/`service.impl`/`vo`/`dto`/`handler`/`config`/`utils`，一表一实体一 Mapper 一 Service），**只有 CRUD 底座，没有任何业务方法与 controller**。
+本仓库正处于 `refactor/pgvector-boot4` 分支的重构中途：技术栈已切换为 Spring Boot 4.1.1 + Spring AI 2.0.1 + JDK 21，用 PostgreSQL/pgvector + Redis 取代 MySQL + Neo4j + Milvus。对外接口仍只有 `GET /api/health`；`docs/schema.sql` 的 16 张 `kg_*` 表已落成数据访问骨架（`entity`/`mapper`/`service`/`service.impl`/`vo`/`dto`/`handler`/`config`/`utils`，一表一实体一 Mapper 一 Service）。业务代码目前只有文档解析：`parser` 包（`DocumentParseService` 统一入口 + PDF/docx/md/txt 四个策略实现）与 `enums` 包（任务类型/任务状态/解析状态）；**没有 controller，也没有切块、向量化与任务消费者**——`DocumentParseService` 只入队 PARSE 任务并流转状态，解析结果作为内存对象返回调用方。
 
 `README.md`、`docs/DEPLOY.md`、`docs/README_BACKUP.md`、`docs/sql/init.sql` 仍描述**已废弃**的旧栈。当前事实与约束以 `PRODUCT.md` 为准；在采信任何接口清单、表名、依赖说明之前，先核对它。
 
@@ -35,7 +35,8 @@ cd knowledge-ui && pnpm install && pnpm dev                  # 只用 pnpm，不
   - 每个实体显式写 `@TableName("kg_xxx")`：注解带 value 时不叠加全局 `kg_` 前缀（已反编译确认），于是类名与表名解耦（`StoredFile`/`KnowledgeDocument` 规避 `java.io.File`/`org.w3c.dom.Document`）。删掉注解表名会随类名漂移。
   - 特殊列走自定义处理器：`kg_doc_chunk.embedding` 用 `PgVectorTypeHandler`（`float[]` + `select=false` + `autoResultMap`）；JSONB 必须用 `JsonbTypeHandler`，因为 MP 自带的 `AbstractJsonTypeHandler` 无条件 `setString` 且忽略 `jdbcType`，PG 拒绝 varchar→jsonb。
   - `create_by`/`update_by` 无 DB 默认值是刻意的（漏填要响亮报错），由 `MyMetaObjectHandler` 填；无请求上下文时取 `SecurityUtils` 的 `SYSTEM=0`。
-- 注释分层：实体/VO/DTO 的**字段注释只写事实**（列名、PG 类型、`ck_*`/`uk_*`/`idx_*` 约束名、取值语义、可否为 null）；设计理由、一致性责任、以及“不这么写就会炸”的实测/反编译结论一律写在**类级 Javadoc**（handler/config 同理）。代码注释里不要引用 `docs/schema.sql` 的章节号或 R1~R8 规则号（该文件被 gitignore，编号会漂成对不上的指针）。
+- 注释只写事实，不写理由：字段/方法注释说明"是什么"（列名、PG 类型、`ck_*`/`uk_*`/`idx_*` 约束名、取值范围、可否为 null、返回形状），类级 Javadoc 说明"这个类管哪张表/哪种格式、依赖哪些列与配置"，最多附一句结论性约束。不写设计推演、"不这么写就会炸"的后果链、实测与反编译过程——这类内容写进本文件或 `docs/`，不写进代码注释。
+  代码注释里不要引用 `docs/schema.sql` 的章节号或 R1~R8 规则号（该文件被 gitignore，编号会漂成对不上的指针）。
 - 日志：类上加 Lombok `@Slf4j`（跟 `GlobalExceptionHandler` 现有写法一致，不要手写 `LoggerFactory.getLogger`）。每个**业务方法**（controller/service.impl）进出都要留日志，用于排查请求：入口 `log.info` 打关键入参（ID、分页、类型等，不要打整个大对象、全量列表、密码或文件内容）；出口打结果摘要（主键 id、影响行数、任务状态）；失败或异常路径用 `log.warn` 带上下文再抛。占位符 `{}` 拼参，别用 `+` 串接；避免在循环里逐条打印。`application.yml` 已把 `com.uka.knowledge` 设为 `DEBUG`，调试性的 `log.debug` 在本项目免加开关即可见。
 - 分层骨架的正确性由 `BaseLayerSmokeTest` 兜住：软删走 UPDATE 且推进 `update_time`、审计列填充、向量与 JSONB 读写往返、`create_time` 与会话 `localtimestamp` 对齐（单一时钟哨兵）。改这些约定时同步改它。
 - 时间列是 `TIMESTAMP`（不带时区），时区被刻意钉成 `Asia/Shanghai` 三处：`application.yml` 的 `hikari.connection-init-sql`、`pom.xml` 里 spring-boot 插件的 `jvmArguments` 与 surefire 的 `argLine`。三者缺一，同一行的 `create_time`（DB 默认值）和 `update_time`（应用写入）就会差整时区；不要把列改成 `TIMESTAMPTZ`，也不要删这些参数。
