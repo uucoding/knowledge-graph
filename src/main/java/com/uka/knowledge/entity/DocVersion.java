@@ -9,15 +9,9 @@ import java.time.LocalDateTime;
 
 /**
  * 文档索引版本（{@code kg_doc_version}）：每次（重）建索引产生一行，是分块行的分组与状态载体。
- * <p>
- * 一个文档会有多行版本，但同时只有一行参与召回：<em>{@code indexStatus='DONE'}</em> 且
- * <em>被 {@code kg_document.current_version_id} 指向</em>，两个条件缺一不可。
- * 废弃版本的分块应已清理，否则就是可检索的脏数据。
- * </p>
- * <p>
- * {@code versionNo} 只是文档内的展示序号，跨文档会大量重号、软删废弃后还会出现空洞，
- * 因此数据关联一律用主键；换 embedding 模型要按版本清理旧向量，新旧模型向量不能混在同一列里比较。
- * </p>
+ * 参与召回的版本需同时满足 {@code indexStatus='DONE'} 且被 {@code kg_document.current_version_id} 指向。
+ * {@code versionNo} 是文档内的展示序号（跨文档重号、废弃后有空洞），数据关联一律用主键。
+ * 换 embedding 模型需按版本清理旧向量，新旧模型的向量不在同一列比较。
  *
  * @author uka
  * @version 1.0

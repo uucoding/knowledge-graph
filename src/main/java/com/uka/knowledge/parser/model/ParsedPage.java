@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * 一页：页码 + 清洗后的正文 + 页内章节标题。
- * {@code pageNum} 与 {@code kg_doc_chunk.page_num} 同语义：PDF 从 1 起，docx/txt/md 为 null（不谎报页码）。
- * 正文为空串是合法状态（纯图片页），要不要提示由 {@link ParseWarning} 表达；{@code text} 不为 null。
+ * {@code pageNum} 与 {@code kg_doc_chunk.page_num} 同语义：PDF 从 1 起，docx/txt/md 为 null。
+ * 正文为空串是合法状态（纯图片页），提示由 {@link ParseWarning} 表达；{@code text} 不为 null。
  *
  * @author uka
  * @version 1.0

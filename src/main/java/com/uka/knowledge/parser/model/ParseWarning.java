@@ -4,9 +4,8 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * 解析告警：某页抽取失败（{@link Type#PAGE_FAILED}）或某页只有图片没有文字（{@link Type#IMAGE_ONLY_PAGE}，本轮不做 OCR）。
- * 告警不等于失败——一页坏了整体仍是成功结果，只带"有页没进来"的提示；纯图片页也必须留痕，
- * 否则空正文看起来就像文档本身是空的。
+ * 解析告警：某页抽取失败（{@link Type#PAGE_FAILED}）或某页只有图片没有文字（{@link Type#IMAGE_ONLY_PAGE}）。
+ * 告警不等于失败：带告警的结果仍然 {@code success=true}，纯图片页也必须留痕，以便与“文档本身没有内容”区分。
  *
  * @author uka
  * @version 1.0

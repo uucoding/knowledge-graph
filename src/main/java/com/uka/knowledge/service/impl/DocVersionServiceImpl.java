@@ -11,8 +11,7 @@ import org.springframework.stereotype.Service;
  * 参与召回的条件是 index_status='DONE' 且被 kg_document.current_version_id 指向，两个条件缺一不可。
  * </p>
  * <p>
- * 需要依赖注入时用 {@code @RequiredArgsConstructor} + final 字段，不要字段注入；
- * 跨表的“同一事务内完成”约定必须由具体方法自己标 {@code @Transactional}，基类不带事务。
+ * 依赖注入用 {@code @RequiredArgsConstructor} + final 字段；事务由具体方法自标 {@code @Transactional}，基类不带事务。
  * </p>
  *
  * @author uka

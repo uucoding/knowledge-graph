@@ -11,18 +11,10 @@ import java.util.Map;
 
 /**
  * 评估结果（{@code kg_eval_result}）：一行 = 一个批次里的一个用例。
- * <p>
- * {@code autoResultMap = true} 不能删，理由同 {@code EvalRun}：{@link JsonbTypeHandler} 需要它才参与读侧。
- * </p>
- * <p>
- * <b>{@code hit} 的三态必须区分</b>：{@code true}=命中，{@code false}=未命中，{@code null}=<em>该用例跑挂了</em>。
- * 塌成基本类型会把“跑挂”记成“没命中”，命中率被无声污染，而且这种错误最难查——
- * 所以这里用包装类，统计时 null 行既不计入分子也不计入分母。
- * </p>
- * <p>
- * {@code (runId, caseId)} 唯一（{@code uk_result_run_case}，仅未删行）：同一批次重跑同一用例是冲突而不是覆盖，
- * 要重跑就开新批次，历史结果留着做趋势对比。
- * </p>
+ * {@code autoResultMap = true} 让 {@link JsonbTypeHandler} 参与 SELECT。
+ * {@code hit} 是三态：{@code true} 命中、{@code false} 未命中、{@code null} 该用例执行失败；
+ * 统计时 null 行既不计入分子也不计入分母。
+ * {@code (runId, caseId)} 在未删行内唯一（{@code uk_result_run_case}）：同批次重跑同一用例是冲突，重跑开新批次。
  *
  * @author uka
  * @version 1.0

@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * 文档处理任务（{@code kg_doc_task}）：解析与索引共用一张任务表，由 {@code taskType} 区分阶段。
  * <p>
  * {@code uk_task_running ON (doc_id) WHERE task_status IN ('PENDING','RUNNING')} 保证同一文档只有一个未完成任务，
- * 撞它是预期行为，表现为 {@code DuplicateKeyException}，不靠应用加锁。
+ * 撞它是预期行为，表现为 {@code DuplicateKeyException}。
  * 重试次数与耗时在本表，终态结论分写：{@code PARSE} 在 {@code kg_document.error_msg}，索引在 {@code kg_doc_version.error_msg}；
  * {@code docVersionId} 只对索引任务有意义，{@code PARSE} 恒为 null。
  * </p>

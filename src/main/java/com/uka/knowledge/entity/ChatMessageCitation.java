@@ -8,17 +8,10 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 
 /**
- * 引用来源（{@code kg_chat_message_citation}）：每条 ASSISTANT 消息的出处<em>快照</em>。
- * <p>
- * “快照”是本表存在的全部理由：分块会随索引重建而失效甚至被清理，所以本行同时留住
- * {@link #docId}、{@link #docVersionId}、{@link #pageNum}、{@link #excerpt}，
- * 即使对应的 {@code kg_doc_chunk} 行已经不在了，历史答案仍能原样展示出处。
- * 反过来讲：<em>{@code chunkId} 之外的那几个字段不得回填</em>，它们的价值就在于是答案生成那一瞬间的固定值。
- * </p>
- * <p>
- * {@code knowledgeId} 让“按库统计引用热度”不必回联文档表。文档被删除后本表仍保留，
- * 用于展示“来自已删除的 xxx.pdf”。
- * </p>
+ * 引用来源（{@code kg_chat_message_citation}）：每条 ASSISTANT 消息出处的快照。
+ * {@link #docId}、{@link #docVersionId}、{@link #pageNum}、{@link #excerpt} 是答案生成时刻的固定值，不得回填；
+ * 对应的 {@code kg_doc_chunk} 行被清理后，本行仍能展示出处。
+ * {@code knowledgeId} 冗余在此用于按库统计；文档删除后本表保留。
  *
  * @author uka
  * @version 1.0

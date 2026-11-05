@@ -7,21 +7,11 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 文档（{@code kg_document}）：一份上传文件的解析与索引主体。
- * <p>
  * 三段数据分属三张表：文件字节在 {@code kg_stored_file}（多态 {@code business_type='DOC'}），
  * 索引结果在 {@code kg_doc_version} + {@code kg_doc_chunk}，本表只持有状态与当前版本指针。
- * </p>
- * <p>
- * 状态字段分成两段是刻意设计：本表的 {@code processStatus} 只覆盖“上传→解析文本”，
- * 索引阶段的 {@code indexStatus} 在版本表，两段不重叠，避免同一状态被两处写、两处读。
- * 同理失败原因分开存：解析失败在本表 {@code errorMsg}，索引失败在版本表 {@code errorMsg}。
- * </p>
- * <p>
- * 版本指针的写入顺序是硬约束：<em>新版本 {@code indexStatus='DONE'} 之后</em>才改
- * {@link #currentVersionId}，且切换与旧版本分块清理必须在同一事务内——检索靠这个指针排除旧版本分块。
- * 文件名不做唯一约束：同一库内重名允许，重复上传走同一文档的新版本；要拦重复上传请用
- * {@code kg_stored_file.sha256} 做内容判重，比文件名可靠。
- * </p>
+ * {@code processStatus} 覆盖“上传→解析文本”，索引段的状态与失败原因在版本表。
+ * 版本指针在新版本 {@code indexStatus='DONE'} 之后才改，切换与旧版本分块清理在同一事务内。
+ * 文件名不做唯一约束；拦重复上传用 {@code kg_stored_file.sha256}。
  *
  * @author uka
  * @version 1.0

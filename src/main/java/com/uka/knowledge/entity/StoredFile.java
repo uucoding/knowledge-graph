@@ -7,19 +7,10 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 通用文件登记（{@code kg_stored_file}）：文档原件、对话附件、OCR 图片、导出产物共用一张表。
- * <p>
- * 类名不叫 {@code File}：那会与 {@code java.io.File} 同名，任何用到文件系统的类都得写全限定名。
- * </p>
- * <p>
- * <b>业务表不持有 file_id</b>，一律靠 {@code (businessType, businessId)} 反查本表。这是多态关联，
- * 数据库建不出对应的外键，所以参照完整性只能由应用与白名单保证：写入前必须确认
- * {@code businessId} 在 {@code businessType} 对应的表里真实存在，否则就是一张谁也查不到的孤儿行。
- * {@code OCR_IMAGE} 与 {@code EXPORT} 两个取值虽在白名单内，但对应的表还没建，不要往里写数据。
- * </p>
- * <p>
- * 判重一律用 {@link #sha256} 而不是文件名（同名不同内容算两个文件）。软删只改本行，
- * 磁盘或桶里的字节不会自动清理，需要独立的清理作业。
- * </p>
+ * 类名不叫 {@code File}，避开 {@code java.io.File}。
+ * 业务表不持有 file_id，一律靠 {@code (businessType, businessId)} 反查本表；多态关联没有外键，
+ * {@code businessId} 的存在性由应用与白名单保证。{@code OCR_IMAGE} 与 {@code EXPORT} 对应的表尚未建，暂不写入。
+ * 判重用 {@link #sha256}，不看文件名；软删只改本行，磁盘或桶里的字节需要独立的清理作业。
  *
  * @author uka
  * @version 1.0

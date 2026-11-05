@@ -36,24 +36,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 数据访问骨架的冒烟测试——每条断言都对应一条“写错了不会立刻报错”的约定，
- * 所以它们不是演示用例，而是回归哨兵：
+ * 数据访问骨架的冒烟测试，五条断言各对应一条约定：
  * <ol>
- *   <li><b>单一时钟</b>：应用写的 {@code create_time} 与数据库会话的 {@code localtimestamp} 必须对得上，
- *       且会话时区必须是 Asia/Shanghai。少一处时区参数（yml init-sql / pom jvmArguments / surefire argLine），
- *       同一行就会同时存在两种时钟，差整时区。</li>
- *   <li><b>审计列由应用填充</b>：库内无触发器，填充器没注册成 bean 的话这里直接 NOT NULL 违反。</li>
- *   <li><b>软删是 UPDATE 且留下操作人</b>：{@code @TableLogic} 与 {@code logic-delete-field}（按属性名匹配）
- *       任一失配，删除会退化成物理 DELETE；{@code deleteByIdWithFill} 没生效则时间不推进。</li>
- *   <li><b>BOOLEAN 软删列</b>：手写 {@code .eq(getDeleted, false)} 能跑通，说明布尔列可以直接写进查询条件。</li>
- *   <li><b>向量与 JSONB 读写往返</b>：{@code PgVectorTypeHandler} 与 {@code JsonbTypeHandler} 存在的理由
- *       就是这两条——MP 默认的映射方式分别会以 float[] 序列化对象、以 varchar 送 jsonb 而失败。</li>
+ *   <li>单一时钟：应用写的 {@code create_time} 与会话 {@code localtimestamp} 对齐，会话时区 Asia/Shanghai
+ *       （yml init-sql / pom jvmArguments / surefire argLine 三处）；</li>
+ *   <li>审计列由应用填充，库内无触发器；</li>
+ *   <li>软删是 UPDATE 且推进 {@code update_by/update_time}（{@code @TableLogic} 按属性名匹配 +
+ *       {@code deleteByIdWithFill}）；</li>
+ *   <li>BOOLEAN 软删列可直接写进查询条件；</li>
+ *   <li>向量与 JSONB 读写往返（{@code PgVectorTypeHandler} / {@code JsonbTypeHandler}）。</li>
  * </ol>
- * <p>
- * 类上有 {@code @Transactional}：每个用例结束自动回滚，不往本机库里留垃圾数据。
- * 注意 {@code KnowledgeApplicationTests} 与本类都需要 PostgreSQL 可用；
- * 表不全时用 {@link Assumptions} 让用例变 SKIPPED，而不是把环境问题报成代码失败。
- * </p>
+ * 类上有 {@code @Transactional}，用例结束自动回滚。
+ * 本类与 {@code KnowledgeApplicationTests} 都需要 PostgreSQL 可用；表不全时用 {@link Assumptions} 跳过。
  *
  * @author uka
  * @version 1.0
@@ -234,8 +228,7 @@ class BaseLayerSmokeTest {
         bad.setEmbeddingModel("bge-m3");
         bad.setContentSha256(Sha256Utils.hexUtf8(bad.getContent()));
         bad.setEmbedding(new float[]{1f, 2f, 3f});
-        // 实测报的是 pgvector 自己的 “expected 1024 dimensions, not 3”，
-        // 由 Spring 归一成 DataIntegrityViolationException——维度这件事由列定义把关，不靠应用层校验。
+        // 维度由列定义把关：pgvector 报 "expected 1024 dimensions, not 3"，Spring 归一成 DataIntegrityViolationException
         assertThatThrownBy(() -> docChunkService.save(bad))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
                 .hasMessageContaining("expected 1024 dimensions");
@@ -299,7 +292,7 @@ class BaseLayerSmokeTest {
         String[] mapperNames = context.getBeanNamesForType(BaseMapper.class);
         assertThat(mapperNames).hasSize(16);
 
-        // 注入语句确实生效：任何一张表的 Mapper 都能解析到该方法，否则 KgSqlInjector 没被用上。
+        // 能解析到该方法说明 KgSqlInjector 已生效
         assertThat(knowledgeDocumentService.getBaseMapper())
                 .isInstanceOf(com.uka.knowledge.mapper.KnowledgeDocumentMapper.class);
         List<String> methods = List.of("deleteByIdWithFill");
@@ -311,7 +304,7 @@ class BaseLayerSmokeTest {
     }
 
     /**
-     * 造一条合法的知识库行：NOT NULL 列全填，名字加时间戳避免用例之间撞唯一索引。
+     * 造一条合法的知识库行：NOT NULL 列全填，名字带时间戳。
      */
     private Knowledge newKnowledge(String prefix) {
         return namedKnowledge(prefix + "-" + System.nanoTime());

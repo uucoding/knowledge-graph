@@ -6,16 +6,10 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 期望命中的分块（{@code kg_eval_case_expect}）：一条用例可以有多个期望命中，各带期望排名。
- * <p>
- * 定位方式是“可空的外键 + 三个稳定锚点”：早期版本用一个 chunk_id 数组存期望命中，
- * 每次重建索引就全部失效。现在 {@code chunkId} 允许为 null，重建后靠
- * {@code docId + pageNum + contentSha256} 重新认领——所以标注时这三个锚点必须填全，
- * 否则用例在第一次重建索引后就再也对不上任何分块。
- * </p>
- * <p>
- * {@code expectRank} 是 1 基排名（旧列名 {@code rank} 是 SQL 保留字且没说基序），用例内唯一。
- * </p>
+ * 期望命中的分块（{@code kg_eval_case_expect}）：一条用例可有多个期望命中，各带期望排名。
+ * 定位方式是“可空 {@code chunkId} + 三个稳定锚点”：索引重建后靠 {@code docId + pageNum + contentSha256}
+ * 重新认领，因此标注时这三个锚点必须填全。
+ * {@code expectRank} 是 1 基排名，用例内唯一。
  *
  * @author uka
  * @version 1.0

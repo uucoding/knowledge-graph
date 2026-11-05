@@ -7,33 +7,15 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 文档分块（{@code kg_doc_chunk}）：最小检索单元，同时是全库唯一的向量存储本体。
- * <p>
- * <b>{@code autoResultMap = true} 不能删</b>：{@link PgVectorTypeHandler} 挂在 {@code (Class)} 构造器上，
- * 只有开启自动结果映射才参与 SELECT；否则向量写得进去、读出来恒为 null。
- * </p>
- * <p>
- * <b>{@code select = false} 的理由</b>：1024 维向量的文本形式约 4KB/行，列表与上下文拼接都不需要它。
- * 该选项只影响 SELECT 列表，不影响 INSERT——本列 NOT NULL，传 null 会炸在数据库。
- * 需要向量时用 {@code lambdaQuery().select(DocChunk::getEmbedding)} 显式点名。
- * </p>
- * <p>
- * <b>维度与模型</b>：{@code embedding} 的维度由列定义 {@code VECTOR(1024)} 锁死，
- * {@code application.yml} 里 Spring AI 的 {@code dimensions} 配置对本表不生效；
- * 换 embedding 模型必须全量重建，写入维度不符由数据库当场拒绝。
- * </p>
- * <p>
- * <b>冗余 {@code knowledge_id} 的理由</b>：检索必须先按库过滤再取 topK，
- * 否则 pgvector 的 HNSW 会在过滤后丢召回（实测 20 个库时 top20 只覆盖 10 个库，
- * 把 {@code hnsw.ef_search} 从 20 调到 400 也不改善），所以把这一列摊平到分块行。
- * </p>
- * <p>
- * <b>生命周期</b>：分块随索引重建而失效，历史引用（{@code kg_chat_message_citation}）与评估用例
- * （{@code kg_eval_case_expect}）都不得只靠本表主键定位，要靠 {@code doc_id + page_num + content_sha256}
- * 重新认领。HNSW 是全量索引，软删行仍留在图里，检索 SQL 必须自己带 {@code NOT is_deleted} 谓词。
- * 本表没有全文检索列：{@code to_tsvector('simple')} 在 PG16 下会把整句中文切成 1 个 token，
- * 查“图谱”“构建”都是 0 行，中文按词检索靠它做不到。
- * </p>
+ * 文档分块（{@code kg_doc_chunk}）：最小检索单元，也是全库唯一的向量存储本体。
+ * {@code autoResultMap = true} 让 {@link PgVectorTypeHandler} 参与 SELECT；
+ * {@code embedding} 是 {@code VECTOR(1024) NOT NULL} 且 {@code select = false}（约 4KB/行），
+ * 需要向量时用 {@code lambdaQuery().select(DocChunk::getEmbedding)} 点名。
+ * 维度由列定义决定，{@code spring.ai.vectorstore.pgvector.dimensions} 不作用于本表。
+ * {@code knowledge_id} 冗余到分块行：检索先按库过滤再取 topK。
+ * 分块随索引重建失效，历史引用与评估用例靠 {@code doc_id + page_num + content_sha256} 重新认领；
+ * HNSW 是全量索引，软删行仍在图里，检索 SQL 自带 {@code NOT is_deleted}。
+ * 本表没有全文检索列（{@code to_tsvector('simple')} 不切中文词）。
  *
  * @author uka
  * @version 1.0

@@ -7,15 +7,9 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 知识库授权（{@code kg_knowledge_permission}）：一行 = 一个主体对一个知识库的一种权限。
- * <p>
- * 撤销授权是 UPDATE 置软删，不物理删，保留“授予过又被撤销”的留痕；唯一索引只覆盖未删行，
- * 因此同一主体可以反复授予→撤销→再授予。
- * </p>
- * <p>
- * 权限级别的包含关系（ADMIN&gt;WRITE&gt;READ）由应用实现：表里只存被授予的那一级，
- * “有 ADMIN 但没有单独的 READ 行”是正常数据，判定时必须自己展开包含关系。
- * 本表也不含部门树，{@code DEPARTMENT} 记录要落到具体人由应用或身份源展开。
- * </p>
+ * 撤销授权是 UPDATE 置软删，唯一索引只覆盖未删行，因此同一主体可反复授予→撤销→再授予。
+ * 级别包含关系 {@code ADMIN>WRITE>READ} 由应用展开：表里只存被授予的那一级。
+ * 本表不含部门树，{@code DEPARTMENT} 记录落到具体人由应用或身份源展开。
  *
  * @author uka
  * @version 1.0

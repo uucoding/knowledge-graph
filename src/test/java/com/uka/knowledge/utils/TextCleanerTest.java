@@ -6,11 +6,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@link TextCleaner} 的回归测试：断言的两端分别是“留噪声会污染向量”和“压过头会毁掉结构”。
- * <p>
- * 用例里用 {@code \uFEFF}（BOM）与 {@code \u00A0}（不换行空格）的转义写法，
- * 直接贴这两个字符在源码里看不见，后人改不动也删不掉。
- * </p>
+ * {@link TextCleaner} 的回归测试：噪声要压掉，结构要留下。
+ * BOM 与不换行空格用常量拼进用例，直接贴进源码不可见。
  *
  * @author uka
  * @version 1.0

@@ -7,10 +7,7 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 评估用例（{@code kg_eval_case}）：问题 + 期望答案，按知识库归集。
- * <p>
- * 用例废弃是软删，而历史评估结果仍然引用它——结果不随用例删除，
- * 否则评估趋势里会出现凭空消失的样本，前后两批就没法比较了。
- * </p>
+ * 用例废弃是软删，历史 {@code kg_eval_result} 仍引用它，结果行不随用例删除。
  *
  * @author uka
  * @version 1.0

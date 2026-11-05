@@ -11,15 +11,8 @@ import java.util.Map;
 
 /**
  * 评估批次（{@code kg_eval_run}）：一次评估的实体与其配置快照。
- * <p>
- * {@code autoResultMap = true} 不能删：{@link JsonbTypeHandler} 只有开启自动结果映射才参与 SELECT，
- * 否则 {@code config} 写得进去、读回来恒为 null。JSONB 的写入陷阱见该处理器的类注释。
- * </p>
- * <p>
- * 批次标识与配置必须落成结构化字段，而不是塞进一个 {@code eval_version} 字符串：
- * 没有配置快照的结果无法复现，所以 {@code config} 是 NOT NULL；
- * 一次批次只评一个库（{@code uk_run_name} 的库内唯一也因此成立）。
- * </p>
+ * {@code autoResultMap = true} 让 {@link JsonbTypeHandler} 参与 SELECT；{@code config} 是 {@code JSONB NOT NULL}。
+ * 一次批次只评一个知识库，批次名在该库内唯一（{@code uk_run_name}）。
  *
  * @author uka
  * @version 1.0

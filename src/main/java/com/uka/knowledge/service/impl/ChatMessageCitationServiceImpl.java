@@ -11,8 +11,7 @@ import org.springframework.stereotype.Service;
  * chunk_id 允许随分块清理置 null，但 docId/docVersionId/pageNum/excerpt 这些快照字段不得回填——它们的价值就在于是当时那一瞬间的固定值。
  * </p>
  * <p>
- * 需要依赖注入时用 {@code @RequiredArgsConstructor} + final 字段，不要字段注入；
- * 跨表的“同一事务内完成”约定必须由具体方法自己标 {@code @Transactional}，基类不带事务。
+ * 依赖注入用 {@code @RequiredArgsConstructor} + final 字段；事务由具体方法自标 {@code @Transactional}，基类不带事务。
  * </p>
  *
  * @author uka

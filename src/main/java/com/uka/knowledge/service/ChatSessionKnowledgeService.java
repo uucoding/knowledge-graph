@@ -8,8 +8,7 @@ import com.uka.knowledge.entity.ChatSessionKnowledge;
  * 检索前用它取 knowledgeIds；结果为空时必须直接拒答，不能退化成全库检索。
  * </p>
  * <p>
- * 继承 {@code BaseService} 后即拥有单表 CRUD、分页与 {@code removeByIdWithFill}；本期不预置业务方法。
- * 将来加方法时写在本接口与对应实现里，不要往 {@code BaseService} 塞——基类只放跨表通用的东西。
+ * 单表 CRUD、分页与 {@code removeByIdWithFill} 由 {@code BaseService} 提供，本期不预置业务方法。
  * </p>
  *
  * @author uka

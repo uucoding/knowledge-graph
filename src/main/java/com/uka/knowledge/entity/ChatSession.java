@@ -9,14 +9,8 @@ import java.time.LocalDateTime;
 
 /**
  * 对话会话（{@code kg_chat_session}）：一组消息与其检索范围（{@code kg_chat_session_knowledge}）的容器。
- * <p>
- * 会话删除是软删，且要求消息与引用<em>一并</em>置已删——库里没有级联动作，必须由应用在同一事务里做，
- * 漏了就会留下“会话已删但消息还在”的脏数据。
- * </p>
- * <p>
- * {@code userId} 是归属人、{@code createBy} 是操作人，两者只在代建会话时不同，不要互换语义。
- * 本库没有用户表，参照对象是外部身份源。
- * </p>
+ * 会话软删时消息与引用需在同一事务内一并置已删（库里没有级联动作）。
+ * {@code userId} 是归属人，{@code createBy} 是操作人；本库无用户表，身份来自外部身份源。
  *
  * @author uka
  * @version 1.0

@@ -6,14 +6,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 答案反馈（{@code kg_chat_answer_feedback}）：点赞/点踩，用于答案效果评估。
- * <p>
- * 反馈的唯一来源是本表：早期版本在消息行上也放过一个 {@code feedback} 列，两处都能写必然出现双写矛盾。
- * </p>
- * <p>
- * “取消反馈”用软删表达，不用 0 表达——{@code ck_feedback_value} 只接受 1/-1，
- * 而唯一索引只覆盖未删行，所以撤销后可以再反馈。
- * </p>
+ * 答案反馈（{@code kg_chat_answer_feedback}）：点赞/点踩，用于答案效果评估；反馈只存在本表。
+ * {@code ck_feedback_value} 接受 1/-1，取消反馈是软删本行；唯一索引 {@code uk_feedback_msg_user}
+ * 只覆盖未删行，因此撤销后可以再次反馈。
  *
  * @author uka
  * @version 1.0

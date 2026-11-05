@@ -6,12 +6,9 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 会话勾选的知识库（{@code kg_chat_session_knowledge}）：会话与知识库的多对多关联。
- * <p>
- * 检索前用它取 knowledgeIds。<em>查出来为空时必须直接拒答，不能退化成全库检索</em>——
- * “没勾选库”和“库里没查到”是两回事，混起来会让答案来自用户根本没授权的范围。
- * 解除勾选走软删，唯一索引只覆盖未删行，所以允许解除后重新勾选。
- * </p>
+ * 会话勾选的知识库（{@code kg_chat_session_knowledge}）：会话与知识库的多对多关联，检索前用它取 knowledgeIds。
+ * 查出为空表示“未勾选库”，与“库里没查到”是两种情况，检索范围不因此扩到全库。
+ * 解除勾选走软删，唯一索引只覆盖未删行，允许解除后重新勾选。
  *
  * @author uka
  * @version 1.0

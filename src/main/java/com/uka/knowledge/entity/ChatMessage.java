@@ -7,16 +7,9 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 对话消息（{@code kg_chat_message}）：用户提问与模型回答按会话内顺序存放。
- * <p>
- * <b>会话内排序一律用 {@link #seqNo}，不要用主键</b>：雪花 ID 依赖机器时钟，回拨或跨节点并发
- * 不保证单调，用它排序会偶发串序且难以复现；{@code idx_msg_session_time} 只服务时间范围查询，
- * 同一毫秒内的两条消息分不出先后。
- * </p>
- * <p>
- * 正文与思考链分开存有两个理由：前端要把思考过程折叠展示；思考文本里充满假设与自我否定，
- * <em>不能参与下一轮的 RAG 上下文拼接</em>。引用表与反馈表的 {@code message_id} 只应指向
- * {@code role='ASSISTANT'} 的行，数据库管不了这条，由应用保证。
- * </p>
+ * 会话内排序用 {@link #seqNo}，不用主键；{@code idx_msg_session_time} 只服务时间范围查询。
+ * 正文与思考链分列：思考过程供前端折叠展示，不参与下一轮 RAG 上下文拼接。
+ * 引用表与反馈表的 {@code message_id} 指向 {@code role='ASSISTANT'} 的行，由应用保证。
  *
  * @author uka
  * @version 1.0

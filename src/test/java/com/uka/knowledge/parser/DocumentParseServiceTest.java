@@ -85,7 +85,7 @@ class DocumentParseServiceTest {
     @DisplayName("解析成功：任务 PENDING→RUNNING→DONE，文档转 PARSE_DONE 并清空历史 error_msg")
     void 成功解析应走完状态机() throws IOException {
         Long docId = seedDocument("md", "# 部署手册\n\n前言段落。", "guide.md");
-        // 历史失败原因必须被清掉，否则前端会看到“已完成但带着旧错误”
+        // 先留一条历史失败原因，用来验证成功解析会把它清空
         documentService.lambdaUpdate()
                 .set(KnowledgeDocument::getErrorMsg, "上一次失败的旧原因")
                 .eq(KnowledgeDocument::getId, docId)
@@ -145,16 +145,15 @@ class DocumentParseServiceTest {
         running.setMaxRetry(3);
         assertThat(docTaskService.save(running)).isTrue();
 
-        // 门面里那条 INSERT 撞唯一索引后，PG 会把整个事务置成 aborted（后续语句一律报
-        // current transaction is aborted）。生产里每条状态写各自提交，不存在这个问题；
-        // 测试事务用 savepoint 把失败那次包住，回滚到标记点后事务恢复可用，才能继续读断言。
+        // 撞唯一索引会让 PG 事务进入 aborted；savepoint 包住这次提交，回滚到标记点后测试事务才能继续读断言
+        // （生产里每条状态写各自提交，不涉及这个问题）
         jdbc.execute("savepoint parse_conflict");
         ParseResult result = service.parse(docId);
         jdbc.execute("rollback to savepoint parse_conflict");
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getFailureReason()).contains("未完成的处理任务");
-        // 在跑的那个任务不许被改写：终态与时间都没动
+        // 在途任务未被改写：状态、终态时间与 error_msg 都没动
         DocTask unchanged = docTaskService.getById(running.getId());
         assertThat(unchanged.getTaskStatus()).isEqualTo("RUNNING");
         assertThat(unchanged.getFinishTime()).isNull();
@@ -186,7 +185,7 @@ class DocumentParseServiceTest {
     @Test
     @DisplayName("整本都是图片：解析器报成功，但门面按业务判失败并保留纯图片告警")
     void 空文本应归一为业务失败() throws IOException {
-        // 用 md 走“能打开但没字”这条路，避免为了这个断言去造一份全图片 PDF
+        // 用 md 构造“能打开但没字”的同一分支，不必造全图片 PDF
         Long docId = seedDocument("md", "   \n\n  \t \n", "empty.md");
 
         ParseResult result = service.parse(docId);
