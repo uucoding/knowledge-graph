@@ -48,8 +48,7 @@ public class KnowledgeDocument extends BaseEntity {
 
     /**
      * 解析阶段状态，{@code process_status VARCHAR(20) NOT NULL DEFAULT 'PENDING'}；
-     * 取值 {@code PENDING}/{@code PARSING}/{@code PARSE_DONE}/{@code PARSE_FAILED}，
-     * 由 {@code ck_doc_process_status} 限定。
+     * 取值见 {@link com.uka.knowledge.enums.DocumentProcessStatus}，由 {@code ck_doc_process_status} 限定。
      */
     @TableField("process_status")
     private String processStatus;

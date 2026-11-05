@@ -50,7 +50,7 @@ public class DocVersion extends BaseEntity {
     @TableField("token_count")
     private Integer tokenCount;
 
-    /** 索引失败原因，{@code error_msg TEXT}，可为 null；重试次数与耗时在 {@code kg_doc_index_task}。 */
+    /** 索引失败原因，{@code error_msg TEXT}，可为 null；重试次数与耗时在 {@code kg_doc_task}。 */
     @TableField("error_msg")
     private String errorMsg;
 

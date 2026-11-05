@@ -1,9 +1,9 @@
 package com.uka.knowledge.service;
 
-import com.uka.knowledge.entity.DocIndexTask;
+import com.uka.knowledge.entity.DocTask;
 
 /**
- * 索引任务（{@code kg_doc_index_task}）的 Service 接口。
+ * 文档处理任务（{@code kg_doc_task}）的 Service 接口。
  * <p>
  * uk_task_running 保证同一文档只有一个未完成任务；重试路径上撞它是预期行为，不是 bug。
  * </p>
@@ -15,5 +15,5 @@ import com.uka.knowledge.entity.DocIndexTask;
  * @author uka
  * @version 1.0
  */
-public interface DocIndexTaskService extends BaseService<DocIndexTask> {
+public interface DocTaskService extends BaseService<DocTask> {
 }

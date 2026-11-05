@@ -28,6 +28,9 @@
         <!-- 依赖版本管理 -->
         <mybatis-plus.version>3.5.17</mybatis-plus.version>
         <spring-ai.version>2.0.1</spring-ai.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <poi.version>5.5.1</poi.version>
+        <commonmark.version>0.32.0</commonmark.version>
     </properties>
 
     <dependencyManagement>
@@ -88,6 +91,40 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+        </dependency>
+
+        <!-- ==================== 文档解析 ==================== -->
+        <!-- PDF 逐页抽取（PDF 3.x 的入口是 org.apache.pdfbox.Loader）；
+             排除 commons-logging：spring-jcl 已提供 org.apache.commons.logging 同名类，
+             真库进 classpath 就是重复类，Boot 生态一律走桥接。
+             不引 BouncyCastle（pdfbox 里是 optional），因此加密 PDF 解析不了，由 PdfParser 明确报出。 -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- docx 解析：poi-ooxml 已传递 poi 核心与 xmlbeans，不重复声明；
+             其 log4j-api 由 Boot 的版本管理接管并经 log4j-to-slf4j 汇入 logback，无需排除。 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+
+        <!-- Markdown 标题骨架用 CommonMark 官方实现的 AST 取层级，零运行时依赖；
+             正文仍是清洗后的原文（行边界留给章节识别与分块），不用 spring-ai-markdown-document-reader：
+             它把换行压成空格并剥掉记号，等于交来的是渲染后的纯文本。 -->
+        <dependency>
+            <groupId>org.commonmark</groupId>
+            <artifactId>commonmark</artifactId>
+            <version>${commonmark.version}</version>
         </dependency>
 
         <!-- ==================== 工具 ==================== -->
