@@ -1,8 +1,8 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
-import com.uka.knowledge.parser.model.PageSection;
-import com.uka.knowledge.parser.model.ParsedPage;
-import com.uka.knowledge.parser.model.ParseResult;
+import com.uka.knowledge.rag.etl.model.PageSection;
+import com.uka.knowledge.rag.etl.model.ParsedPage;
+import com.uka.knowledge.rag.etl.model.ParseResult;
 import com.uka.knowledge.utils.TextCleaner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

@@ -1,8 +1,8 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
-import com.uka.knowledge.parser.model.ParsedPage;
-import com.uka.knowledge.parser.model.ParseResult;
-import com.uka.knowledge.parser.model.ParseWarning;
+import com.uka.knowledge.rag.etl.model.ParsedPage;
+import com.uka.knowledge.rag.etl.model.ParseResult;
+import com.uka.knowledge.rag.etl.model.ParseWarning;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;

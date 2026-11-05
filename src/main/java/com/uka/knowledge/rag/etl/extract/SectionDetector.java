@@ -1,6 +1,6 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
-import com.uka.knowledge.parser.model.PageSection;
+import com.uka.knowledge.rag.etl.model.PageSection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 章节标题识别：把"看得出来的标题行"标成带层级的 {@link com.uka.knowledge.parser.model.PageSection}，供后续分层块切割。
+ * 章节标题识别：把"看得出来的标题行"标成带层级的 {@link com.uka.knowledge.rag.etl.model.PageSection}，供后续分层块切割。
  * 只认三条规则：{@code 第X章/篇/部} 为 1 级、{@code 第X节} 为 2 级、数字编号按点数定层级（封顶 6）。
  * 防误报：整行超过 {@value #MAX_TITLE_LENGTH} 字符或以句读结尾的一律不算标题。
  * 不剔除目录页、不组装层级树，也不认 Markdown 的 {@code #}（那是 {@link MarkdownParser} 的职责）。

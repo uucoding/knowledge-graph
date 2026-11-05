@@ -1,4 +1,4 @@
-package com.uka.knowledge.parser.model;
+package com.uka.knowledge.rag.etl.model;
 
 import lombok.Builder;
 import lombok.Value;

@@ -1,7 +1,7 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
-import com.uka.knowledge.parser.model.ParseResult;
-import com.uka.knowledge.parser.model.ParseWarning;
+import com.uka.knowledge.rag.etl.model.ParseResult;
+import com.uka.knowledge.rag.etl.model.ParseWarning;
 import org.apache.poi.util.Units;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;

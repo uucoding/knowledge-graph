@@ -1,7 +1,7 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
-import com.uka.knowledge.parser.model.ParsedPage;
-import com.uka.knowledge.parser.model.ParseResult;
+import com.uka.knowledge.rag.etl.model.ParsedPage;
+import com.uka.knowledge.rag.etl.model.ParseResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

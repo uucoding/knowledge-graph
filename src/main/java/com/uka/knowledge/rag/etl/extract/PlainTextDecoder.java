@@ -1,4 +1,4 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
 import lombok.extern.slf4j.Slf4j;
 

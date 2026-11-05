@@ -1,4 +1,4 @@
-package com.uka.knowledge.parser;
+package com.uka.knowledge.rag.etl.extract;
 
 import com.uka.knowledge.entity.DocTask;
 import com.uka.knowledge.enums.DocTaskStatus;
@@ -6,7 +6,7 @@ import com.uka.knowledge.enums.DocTaskType;
 import com.uka.knowledge.enums.DocumentProcessStatus;
 import com.uka.knowledge.entity.KnowledgeDocument;
 import com.uka.knowledge.entity.StoredFile;
-import com.uka.knowledge.parser.model.ParseResult;
+import com.uka.knowledge.rag.etl.model.ParseResult;
 import com.uka.knowledge.service.DocTaskService;
 import com.uka.knowledge.service.KnowledgeDocumentService;
 import com.uka.knowledge.service.StoredFileService;

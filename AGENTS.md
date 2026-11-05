@@ -4,13 +4,24 @@
 
 ## 当前状态（务必先读）
 
-本仓库正处于 `refactor/pgvector-boot4` 分支的重构中途：技术栈已切换为 Spring Boot 4.1.1 + Spring AI 2.0.1 + JDK 21，用 PostgreSQL/pgvector + Redis 取代 MySQL + Neo4j + Milvus。对外接口仍只有 `GET /api/health`；`docs/schema.sql` 的 16 张 `kg_*` 表已落成数据访问骨架（`entity`/`mapper`/`service`/`service.impl`/`vo`/`dto`/`handler`/`config`/`utils`，一表一实体一 Mapper 一 Service）。业务代码目前只有文档解析：`parser` 包（`DocumentParseService` 统一入口 + PDF/docx/md/txt 四个策略实现）与 `enums` 包（任务类型/任务状态/解析状态）；**没有 controller，也没有切块、向量化与任务消费者**——`DocumentParseService` 只入队 PARSE 任务并流转状态，解析结果作为内存对象返回调用方。
+本仓库正处于 `refactor/pgvector-boot4` 分支的重构中途：技术栈已切换为 Spring Boot 4.1.1 + Spring AI 2.0.1 + JDK 21，用 PostgreSQL/pgvector + Redis 取代 MySQL + Neo4j + Milvus。对外接口仍只有 `GET /api/health`；`docs/schema.sql` 的 16 张 `kg_*` 表已落成数据访问骨架（`entity`/`mapper`/`service`/`service.impl`/`vo`/`dto`/`handler`/`config`/`utils`，一表一实体一 Mapper 一 Service）。业务代码目前只有文档解析：`rag.etl.extract` 包（`DocumentParseService` 统一入口 + PDF/docx/md/txt 四个策略实现，即原顶层 `parser` 包）与 `enums` 包（任务类型/任务状态/解析状态）；**没有 controller，也没有切块、向量化与任务消费者**——`DocumentParseService` 只入队 PARSE 任务并流转状态，解析结果作为内存对象返回调用方。
 
 `README.md`、`docs/DEPLOY.md`、`docs/README_BACKUP.md`、`docs/sql/init.sql` 仍描述**已废弃**的旧栈。当前事实与约束以 `PRODUCT.md` 为准；在采信任何接口清单、表名、依赖说明之前，先核对它。
 
 ## 目录结构
 
 仓库根目录即 Maven 工程（包名 `com.uka.knowledge`），前端在 `knowledge-ui/`（独立的 pnpm 包，不是 Maven 模块）。
+
+RAG 相关代码一律聚合在 `rag` 包下，按 ETL 阶段与运行路径分目录，对应关系与 schema 的两段状态机一致（`kg_document.process_status` = 解析段，`kg_doc_version.index_status` = 索引段）：
+
+- `rag/etl/extract` — 原件字节 → 结构化文本（`DocumentParseService` 门面 + PDF/docx/md/txt 四个 `DocumentParser` 策略）。即重命名前的顶层 `parser` 包。
+- `rag/etl/model` — 阶段间共享的中间表示（`ParseResult`/`ParsedPage`/`PageSection`/`ParseWarning`），只依赖 Lombok，不 import 任何阶段包。
+- `rag/etl/transform` — 清洗与分块，产出 `kg_doc_chunk` 正文。
+- `rag/etl/load` — 向量化（`bge-m3`，1024 维）与写入。
+- `rag/retrieval` — 召回、重排、引用生成。
+- `rag/evaluation` — 检索与答案质量评估。
+
+后四个（`transform`/`load`/`retrieval`/`evaluation`）是**约定好的落位，目前还没有代码**：新代码写进对应阶段，不要在 `rag` 或 `rag/etl` 根下平铺业务类，也不要为尚未落地的阶段提前建空目录。阶段之间传数据一律走 `rag/etl/model`，不要从一个阶段包引另一个阶段的类。
 
 ## 命令
 
